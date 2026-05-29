@@ -57,43 +57,43 @@ enrollment.CourseCode = "HACKED";  // ERROR: init-only property
  var corrected = enrollment with { CourseCode = "CS-402" }; 
  Console.WriteLine(corrected); 
 // Value equality — two records with the same data are equal 
-// var duplicate = new EnrollmentRecord("STU-001", "CS-401", enrollment.EnrolledAt); 
-// Console.WriteLine($"Same data? {enrollment == duplicate}");  // True
+var duplicate = new EnrollmentRecord("STU-001", "CS-401", enrollment.EnrolledAt); 
+ Console.WriteLine($"Same data? {enrollment == duplicate}");  // True
 
 
 
 
-// var course = new Course { Code = "CS-401", Title = "Advanced C#", Capacity = 30 }; 
-// Console.WriteLine($"Course: {course.Title} (Capacity: {course.Capacity})"); 
+ var course = new Course { Code = "CS-401", Title = "Advanced C#", Capacity = 30 }; 
+ Console.WriteLine($"Course: {course.Title} (Capacity: {course.Capacity})"); 
  
-// // Invalid capacity — should throw 
-// try 
-// { 
-// course.Capacity = -5; 
-// } 
-// catch (ArgumentOutOfRangeException ex) 
-// { 
-// Console.WriteLine($"Caught: {ex.Message}"); 
-// } 
-// // Invalid title — should throw 
-// try 
-// {
-//     course.Title = ""; 
-// } 
+// Invalid capacity — should throw 
+ try 
+ { 
+ course.Capacity = -5; 
+ } 
+ catch (ArgumentOutOfRangeException ex) 
+ { 
+ Console.WriteLine($"Caught: {ex.Message}"); 
+ } 
+ // Invalid title — should throw 
+ try 
+ {
+     course.Title = ""; 
+ } 
  
-// catch (ArgumentException ex) 
-// { 
-// Console.WriteLine($"Caught: {ex.Message}"); 
-// }
+ catch (ArgumentException ex) 
+ { 
+ Console.WriteLine($"Caught: {ex.Message}"); 
+ }
 
 
 
-// var s = new Student { Id = "S1", Name = "Abeba", Age = 20, GPA = 3.8m }; 
-// Console.WriteLine($"Student: {s.Name}, GPA: {s.GPA}"); 
+var s = new Student { Id = "S1", Name = "Abeba", Age = 20, GPA = 3.8m }; 
+ Console.WriteLine($"Student: {s.Name}, GPA: {s.GPA}"); 
 // These should throw — try each one: 
-// new Student { Id = "S2", Name = "", Age = 20, GPA = 3.0m };         
-// new Student { Id = "S3", Name = "Test", Age = 12, GPA = 3.0m };   
-// new Student { Id = "S4", Name = "Test", Age = 20, GPA = 5.0m };  
+ new Student { Id = "S2", Name = "", Age = 20, GPA = 3.0m };         
+ new Student { Id = "S3", Name = "Test", Age = 12, GPA = 3.0m };   
+ new Student { Id = "S4", Name = "Test", Age = 20, GPA = 5.0m };  
 
 
 void PrintGradeReport(IEnumerable<IGradable> assessments) 
