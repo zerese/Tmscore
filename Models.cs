@@ -1,86 +1,58 @@
-// ========== RECORDS (Immutable Data) ==========
-public record EnrollmentRecord(string StudentId, string CourseCode, DateTime EnrolledAt);
+using System;
+using System.Collections.Generic;
 
-// ========== INTERFACES (Contracts) ==========
-public interface IGradable
-{
-    string Title { get; }
-    decimal CalculateGrade();
-}
-
-// ========== CLASSES ==========
-public class Course
-{
-    public required string Code { get; init; }
-    public required string Title { get; set; }
-    
-    private int _capacity;
-    public int Capacity
-    {
-        get => _capacity;
-        set
-        {
-            if (value <= 0)
-                throw new ArgumentOutOfRangeException(nameof(value), "Capacity must be greater than zero.");
-            _capacity = value;
-        }
-    }
-    
-    public int EnrolledCount { get; set; }
-}
-
+// Student class
 public class Student
 {
-    public required string Id { get; init; }
-    public required string Name { get; set; }
+    public string? Id { get; set; }
+    public string? Name { get; set; }
+    public int Age { get; set; }
+    public decimal GPA { get; set; }
+}
+
+// Course class
+public class Course
+{
+    public string? Code { get; set; }
+    public string? Title { get; set; }
+    public int Capacity { get; set; }
+    public int EnrolledCount { get; set; } = 0;
+}
+
+// EnrollmentRecord record
+public record EnrollmentRecord(string StudentId, string CourseCode, DateTime EnrollmentDate);
+
+// Custom Exceptions for Session 3
+public class TmsDatabaseException : Exception 
+{ 
+    public string Operation { get; }
     
-    private int _age;
-    public int Age
-    {
-        get => _age;
-        set
-        {
-            if (value < 16 || value > 100)
-                throw new ArgumentOutOfRangeException(nameof(value), "Age must be between 16 and 100.");
-            _age = value;
-        }
+    public TmsDatabaseException(string operation, string message) 
+        : base(message)
+    { 
+        Operation = operation; 
     }
     
-    private decimal _gpa;
-    public decimal GPA
-    {
-        get => _gpa;
-        set
-        {
-            if (value < 0.0m || value > 4.0m)
-                throw new ArgumentOutOfRangeException(nameof(value), "GPA must be between 0.0 and 4.0.");
-            _gpa = value;
-        }
+    public TmsDatabaseException(string operation, string message, Exception innerException) 
+        : base(message, innerException)
+    { 
+        Operation = operation; 
     }
 }
 
-// ========== IGradable IMPLEMENTATIONS ==========
-public class Quiz : IGradable
-{
-    public required string Title { get; init; }
-    public required int CorrectAnswers { get; init; }
-    public required int TotalQuestions { get; init; }
+public class CapacityReachedException : InvalidOperationException 
+{ 
+    public string CourseCode { get; }
     
-    public decimal CalculateGrade()
-    {
-        if (TotalQuestions == 0) return 0m;
-        return (decimal)CorrectAnswers / TotalQuestions * 100m;
+    public CapacityReachedException(string courseCode) 
+        : base($"Course {courseCode} has reached maximum capacity.")
+    { 
+        CourseCode = courseCode; 
     }
-}
-
-public class LabAssignment : IGradable
-{
-    public required string Title { get; init; }
-    public required decimal FunctionalityScore { get; init; }
-    public required decimal CodeQualityScore { get; init; }
     
-    public decimal CalculateGrade()
-    {
-        return (FunctionalityScore * 0.7m) + (CodeQualityScore * 0.3m);
+    public CapacityReachedException(string courseCode, string message) 
+        : base(message)
+    { 
+        CourseCode = courseCode; 
     }
 }

@@ -1,218 +1,176 @@
-﻿// ============================================
-// M1 LAB SESSION 2 - Query and Classification
-// ============================================
+﻿using System.Diagnostics;
 
-Console.WriteLine("=".Repeat(60));
-Console.WriteLine("M1 Lab Session 2: Query and Classification");
-Console.WriteLine("=".Repeat(60));
+Console.WriteLine("\n========== EXERCISE 6: THREAD STARVATION DEMO ==========");
 
-// ========== EXERCISE 4: Guard Clauses & Pattern Matching ==========
-Console.WriteLine("\n--- Exercise 4: Guard Clauses & Pattern Matching ---");
-
-var service = new EnrollmentService();
-
-// Test 1: Valid registration
-Console.WriteLine("\nTest 1: Valid registration");
-var validStudent = new Student 
-{ 
-    Id = "S1", 
-    Name = "Abeba", 
-    Age = 20, 
-    GPA = 3.8m 
-};
-var validCourse = new Course 
-{ 
-    Code = "CS-401", 
-    Title = "Advanced C#", 
-    Capacity = 30,
-    EnrolledCount = 0
-};
-var result = service.ProcessRegistration(validStudent, validCourse);
-Console.WriteLine($"  Enrolled: {result.StudentId} in {result.CourseCode}");
-
-// Test 2: Null student should throw
-Console.WriteLine("\nTest 2: Null student");
-try
+var sw = Stopwatch.StartNew();
+for (int i = 0; i < 5; i++)
 {
-    service.ProcessRegistration(null, validCourse);
+    Thread.Sleep(300);
 }
-catch (ArgumentNullException ex)
+Console.WriteLine($"Blocking sequential: {sw.ElapsedMilliseconds}ms");
+
+sw.Restart();
+for (int i = 0; i < 5; i++)
 {
-    Console.WriteLine($"  Guard caught: {ex.ParamName}");
+    await Task.Delay(300);
 }
+Console.WriteLine($"Async sequential: {sw.ElapsedMilliseconds}ms");
 
-// Test 3: Full course should throw
-Console.WriteLine("\nTest 3: Full course");
-var fullCourse = new Course 
-{ 
-    Code = "CS-402", 
-    Title = "Full Course", 
-    Capacity = 1,
-    EnrolledCount = 1
-};
-try
+sw.Restart();
+var tasks = Enumerable.Range(0, 5).Select(_ => Task.Delay(300));
+await Task.WhenAll(tasks);
+Console.WriteLine($"Async parallel: {sw.ElapsedMilliseconds}ms");
+
+Console.WriteLine("\n========== EXERCISE 6: PARALLEL DATA LOADING ==========");
+
+async Task<Student> FetchStudentAsync(string id)
 {
-    service.ProcessRegistration(validStudent, fullCourse);
-}
-catch (InvalidOperationException ex)
-{
-    Console.WriteLine($"  Business rule: {ex.Message}");
-}
-
-// ========== EXERCISE 5: Collections & LINQ ==========
-Console.WriteLine("\n--- Exercise 5: Collections & LINQ ---");
-
-// Student data (C# 12+ Collection Expressions)
-List<Student> students = 
-[
-    new Student { Id = "S1", Name = "Abeba", Age = 22, GPA = 3.8m },
-    new Student { Id = "S2", Name = "Kidane", Age = 21, GPA = 2.4m },
-    new Student { Id = "S3", Name = "Dawit", Age = 20, GPA = 3.1m },
-    new Student { Id = "S4", Name = "Sara", Age = 23, GPA = 3.9m },
-    new Student { Id = "S5", Name = "Frehiwot", Age = 19, GPA = 2.0m },
-    new Student { Id = "S6", Name = "Yonas", Age = 24, GPA = 3.5m },
-    new Student { Id = "S7", Name = "Meron", Age = 22, GPA = 1.8m },
-    new Student { Id = "S8", Name = "Tesfaye", Age = 21, GPA = 2.9m }
-];
-
-// Step 2: Build the Honors Leaderboard
-Console.WriteLine("\n--- Honors Leaderboard ---");
-
-var leaderboard = students
-    .Where(s => s.GPA >= 3.5m)           // TODO 1: Filter Honors students
-    .OrderByDescending(s => s.GPA)       // TODO 2: Sort by GPA descending
-    .Select(s => s.Name)                 // TODO 3: Project to Name only
-    .ToList();                           // TODO 4: Materialize to List
-
-Console.WriteLine($"Found {leaderboard.Count} Honors Students:");
-foreach (var name in leaderboard)
-{
-    Console.WriteLine($"  - {name}");
-}
-
-// Step 3: Class Average
-Console.WriteLine("\n--- Class Average ---");
-
-decimal averageGpa = students.Average(s => s.GPA);  // TODO 5: Calculate average
-Console.WriteLine($"Class Average GPA: {averageGpa:F2}");
-
-// Step 4: Group by Academic Standing
-Console.WriteLine("\n--- Academic Standing Report ---");
-
-var standingGroups = students.GroupBy(s => s.GPA switch
-{
-    >= 3.5m => "Honors",
-    >= 2.5m => "Good Standing",
-    >= 2.0m => "Probation",
-    < 2.0m => "Academic Warning"
-});
-
-foreach (var group in standingGroups)
-{
-    Console.WriteLine($"\n{group.Key} ({group.Count()}):");
-    foreach (var s in group.OrderByDescending(x => x.GPA))
+    Console.WriteLine($"  Fetching student {id}...");
+    await Task.Delay(300);
+    return new Student
     {
-        Console.WriteLine($"  {s.Name} GPA: {s.GPA:F2}");
+        Id = id,
+        Name = $"Student-{id}",
+        Age = 20,
+        GPA = id switch
+        {
+            "S1" => 3.8m,
+            "S2" => 2.4m,
+            "S3" => 3.5m,
+            "S4" => 1.9m,
+            "S5" => 3.2m,
+            _ => 2.5m
+        }
+    };
+}
+
+async Task<Course> FetchCourseAsync(string code)
+{
+    Console.WriteLine($"  Fetching course {code}...");
+    await Task.Delay(200);
+    return new Course
+    {
+        Code = code,
+        Title = $"Course-{code}",
+        Capacity = code switch
+        {
+            "CRS-101" => 2,
+            "CRS-201" => 30,
+            "CRS-301" => 15,
+            _ => 25
+        }
+    };
+}
+
+sw.Restart();
+
+string[] studentIds = ["S1", "S2", "S3", "S4", "S5"];
+string[] courseCodes = ["CRS-101", "CRS-201", "CRS-301"];
+
+var studentTasks = studentIds.Select(id => FetchStudentAsync(id));
+var courseTasks = courseCodes.Select(code => FetchCourseAsync(code));
+
+Student[] students = await Task.WhenAll(studentTasks);
+Course[] courses = await Task.WhenAll(courseTasks);
+
+Console.WriteLine($"\nLoaded {students.Length} students and {courses.Length} courses in {sw.ElapsedMilliseconds}ms");
+
+foreach (var s in students)
+{
+    Console.WriteLine($"  {s.Name} GPA: {s.GPA}");
+}
+
+Console.WriteLine("\n========== EXERCISE 6B: ENROLLMENT ENGINE ==========");
+
+var enrollCourse = new Course { Code = "CRS-101", Title = "C# Mastery", Capacity = 2, EnrolledCount = 0 };
+var enrollService = new EnrollmentService();
+
+var enrollments = new List<EnrollmentRecord>();
+var failures = new List<string>();
+
+sw.Restart();
+
+foreach (var student in students)
+{
+    try
+    {
+        var record = enrollService.ProcessRegistration(student, enrollCourse);
+        enrollCourse.EnrolledCount++;
+        enrollments.Add(record);
+        Console.WriteLine($"  Enrolled: {student.Name}");
+    }
+    catch (CapacityReachedException ex)
+    {
+        failures.Add($"{student.Name}: {ex.Message}");
+        Console.WriteLine($"  Rejected: {student.Name} - {ex.Message}");
+    }
+    catch (InvalidOperationException ex)
+    {
+        failures.Add($"{student.Name}: {ex.Message}");
+        Console.WriteLine($"  Rejected: {student.Name} - {ex.Message}");
     }
 }
 
-// Step 5: Collection Expressions with Spread Operator
-Console.WriteLine("\n--- Collection Expressions ---");
+Console.WriteLine("\n========== EXERCISE 7: CUSTOM EXCEPTION TEST ==========");
 
-string[] backendCourses = ["C#", "ASP.NET Core"];
-string[] frontendCourses = ["TypeScript", "Angular"];
-
-// TODO 7: Use spread operator (..) to merge arrays
-string[] allCourses = [.. backendCourses, .. frontendCourses, "Capstone Project"];
-
-Console.WriteLine($"Full curriculum: {string.Join(", ", allCourses)}");
-
-// ========== ADDITIONAL LINQ DEMONSTRATIONS ==========
-Console.WriteLine("\n--- Additional LINQ Queries ---");
-
-// 1. Find all students with GPA > 3.0
-var highAchievers = students.Where(s => s.GPA > 3.0m).ToList();
-Console.WriteLine($"\nHigh Achievers (GPA > 3.0): {highAchievers.Count}");
-foreach (var s in highAchievers)
-{
-    Console.WriteLine($"  {s.Name}: {s.GPA:F2}");
-}
-
-// 2. Find the highest GPA
-var highestGpa = students.Max(s => s.GPA);
-var topStudent = students.First(s => s.GPA == highestGpa);
-Console.WriteLine($"\nTop Student: {topStudent.Name} with GPA {highestGpa:F2}");
-
-// 3. Find the lowest GPA
-var lowestGpa = students.Min(s => s.GPA);
-var bottomStudent = students.First(s => s.GPA == lowestGpa);
-Console.WriteLine($"\nNeeds Improvement: {bottomStudent.Name} with GPA {lowestGpa:F2}");
-
-// 4. Count students by age range
-var adultCount = students.Count(s => s.Age >= 18);
-Console.WriteLine($"\nAdult students (18+): {adultCount}");
-
-// 5. Sum of all GPAs (for verification)
-var totalGpa = students.Sum(s => s.GPA);
-Console.WriteLine($"Total GPA sum: {totalGpa:F2}");
-
-// ========== SESSION 2 CHECKPOINT VERIFICATION ==========
-Console.WriteLine("\n" + "=".Repeat(60));
-Console.WriteLine("Session 2 Checkpoint Verification");
-Console.WriteLine("=".Repeat(60));
-
-bool checkpoint1 = false;
-bool checkpoint2 = false;
-bool checkpoint3 = false;
-
-// Checkpoint 1: ProcessRegistration(null, course) throws ArgumentNullException
 try
 {
-    service.ProcessRegistration(null, validCourse);
+    var overflowCourse = new Course { Code = "CRS-999", Title = "Overflow Test", Capacity = 0, EnrolledCount = 0 };
+    enrollService.ProcessRegistration(
+        new Student { Id = "S99", Name = "Test", Age = 20, GPA = 3.0m },
+        overflowCourse
+    );
 }
-catch (ArgumentNullException ex) when (ex.ParamName == "student")
+catch (CapacityReachedException ex)
 {
-    checkpoint1 = true;
-}
-
-// Checkpoint 2: Honors leaderboard order: Sara (3.9), Abeba (3.8), Yonas (3.5)
-var expectedOrder = new[] { "Sara", "Abeba", "Yonas" };
-var actualOrder = leaderboard.ToArray();
-checkpoint2 = actualOrder.SequenceEqual(expectedOrder);
-
-// Checkpoint 3: Academic standing groups with correct counts
-var expectedCounts = new Dictionary<string, int>
-{
-    ["Honors"] = 3,
-    ["Good Standing"] = 2,
-    ["Probation"] = 2,
-    ["Academic Warning"] = 1
-};
-
-checkpoint3 = standingGroups.All(g => expectedCounts.ContainsKey(g.Key) && expectedCounts[g.Key] == g.Count());
-
-Console.WriteLine($"\n✓ Checkpoint 1: Null student throws ArgumentNullException: {checkpoint1}");
-Console.WriteLine($"✓ Checkpoint 2: Honors leaderboard order (Sara, Abeba, Yonas): {checkpoint2}");
-Console.WriteLine($"✓ Checkpoint 3: Academic standing groups correct: {checkpoint3}");
-
-if (checkpoint1 && checkpoint2 && checkpoint3)
-{
-    Console.WriteLine("\n✅ All Session 2 checkpoints passed!");
-}
-else
-{
-    Console.WriteLine("\n❌ Some checkpoints failed. Review the output above.");
+    Console.WriteLine($"\nDomain exception caught:");
+    Console.WriteLine($"  Course: {ex.CourseCode}");
+    Console.WriteLine($"  Message: {ex.Message}");
 }
 
-Console.WriteLine("\n" + "=".Repeat(60));
-Console.WriteLine("M1 Lab Session 2 Complete!");
-Console.WriteLine("=".Repeat(60));
+Console.WriteLine("\n========== EXERCISE 6B OPTIONAL: FIRE-AND-FORGET ==========");
 
-// Helper method for string repetition (C# doesn't have this built-in)
-static class StringExtensions
+async Task SendConfirmationAsync(Student student)
 {
-    public static string Repeat(this string input, int count)
+    try
     {
-        return new string(input[0], count);
+        await Task.Delay(100);
+        Console.WriteLine($"  Email sent to {student.Name}");
+    }
+    catch (Exception ex)
+    {
+        Console.WriteLine($"  Email failed for {student.Name}: {ex.Message}");
     }
 }
+
+foreach (var student in students.Take(2))
+{
+    _ = SendConfirmationAsync(student);
+}
+await Task.Delay(200);
+
+Console.WriteLine("\n========== EXERCISE 7B: ENROLLMENT REPORT ==========");
+
+sw.Stop();
+
+decimal classAverage = students.Length > 0 ? students.Average(s => s.GPA) : 0m;
+
+Console.WriteLine("\n========== ENROLLMENT SUMMARY ===========");
+Console.WriteLine($"Total students loaded: {students.Length}");
+Console.WriteLine($"Successful enrollments: {enrollments.Count}");
+Console.WriteLine($"Failed enrollments: {failures.Count}");
+Console.WriteLine($"Class average GPA: {classAverage:F2}");
+Console.WriteLine($"Total elapsed time: {sw.ElapsedMilliseconds}ms");
+
+if (failures.Count > 0)
+{
+    Console.WriteLine("\n--- Failure Details ---");
+    foreach (var failure in failures)
+    {
+        Console.WriteLine($"  {failure}");
+    }
+}
+Console.WriteLine("==========================================");
+
+Console.WriteLine("\n========== SESSION 3 COMPLETE ==========");
+Console.WriteLine("All 9 core patterns demonstrated successfully!");

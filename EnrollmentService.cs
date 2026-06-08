@@ -1,38 +1,23 @@
+using System;
+
 public class EnrollmentService
 {
-    public EnrollmentRecord ProcessRegistration(Student? student, Course? course)
+    public EnrollmentRecord ProcessRegistration(Student student, Course course)
     {
-        // Guard Clause 1: Student cannot be null
-        if (student is null)
-        {
+        if (student == null)
             throw new ArgumentNullException(nameof(student), "Student cannot be null");
-        }
         
-        // Guard Clause 2: Course cannot be null
-        if (course is null)
-        {
+        if (course == null)
             throw new ArgumentNullException(nameof(course), "Course cannot be null");
-        }
         
-        // Guard Clause 3: Course must have capacity
-        if (course.EnrolledCount >= course.Capacity)
+        // Fixed: Add discard operator _ to use switch expression as statement
+        _ = (course.EnrolledCount, course.Capacity) switch
         {
-            throw new InvalidOperationException(
-                $"Course {course.Code} has reached maximum capacity of {course.Capacity}"
-            );
-        }
-        
-        // Switch expression for academic standing
-        string standing = student.GPA switch
-        {
-            >= 3.5m => "Honors",
-            >= 2.5m => "Good Standing",
-            < 2.5m => "Academic Warning"
+            (var enrolled, var capacity) when enrolled >= capacity 
+                => throw new CapacityReachedException(course.Code ?? "Unknown"),
+            _ => true
         };
         
-        Console.WriteLine($"  {student.Name} is in {standing}");
-        
-        // Return new enrollment record
-        return new EnrollmentRecord(student.Id, course.Code, DateTime.UtcNow);
+        return new EnrollmentRecord(student.Id ?? "Unknown", course.Code ?? "Unknown", DateTime.Now);
     }
 }
